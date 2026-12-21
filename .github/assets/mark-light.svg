@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200" role="img" aria-labelledby="title">
+  <title id="title">Porsche Digital Cluster</title>
+  <g id="mark" fill="none" stroke-width="16">
+    <path d="M43.43 156.57A80 80 0 1 1 178.78 113.89" stroke="#111315"/>
+    <path d="M176.08 124.72A80 80 0 0 1 156.57 156.57" stroke="#D5001C"/>
+    <path d="M100 100L147.49 60.15" stroke="#D5001C" stroke-width="10" stroke-linecap="round"/>
+  </g>
+  <circle cx="100" cy="100" r="13" fill="#111315"/>
+</svg>
