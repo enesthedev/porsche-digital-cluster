@@ -23,6 +23,7 @@ sound right, and the scripts used to reverse engineer, deploy and debug it.
 - [Sounds](#sounds)
 - [MCU protocol notes](#mcu-protocol-notes)
 - [Known limits](#known-limits)
+- [License](#license)
 - [Disclaimer](#disclaimer)
 
 ## The hardware
@@ -227,6 +228,16 @@ brake lamps on for 75 ticks: that is the lamp self-test at key-on.
 - `oem/test/warn_logic_check.js` predates the latest warning changes and currently fails.
 - Tested on one car and one unit revision (MCU 2025-11-27 v7.6.11).
 
+## License
+
+The author's own work (scripts, `turnmix.c`, `netsh.c`, the `oem/` generators and art, and the
+author's changes to the QML) is licensed under the
+[PolyForm Noncommercial License 1.0.0](LICENSE.md). You may use, change and share it for any
+noncommercial purpose: personal projects, hobby builds, study and research. Selling it, shipping
+it in a product or using it in paid work needs separate permission from the author.
+
+Vendor-derived files and fonts are not covered by this licence; see below.
+
 ## Disclaimer
 
 - This is an unofficial hobby project by a private individual, made to repair and personalise a
@@ -235,7 +246,7 @@ brake lamps on for 75 ticks: that is the lamp self-test at key-on.
   trademarks of their owners and are used only to describe compatibility.
 - The QML, `Images/` and `lang/*.qm` under `carui-mod/` derive from the vendor's firmware and
   remain the vendor's property. They are included only for interoperability with a unit the
-  user already owns, are not covered by any open licence here, and will be removed on request.
+  user already owns, are not covered by the licence above, and will be removed on request.
 - No vendor binaries, firmware or Porsche logos are distributed. You extract or supply your own.
 - Fonts under `fonts/` and `carui-mod/fonts/` are under the SIL Open Font License 1.1; the licence
   texts sit next to them.
