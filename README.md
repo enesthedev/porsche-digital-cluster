@@ -67,7 +67,7 @@ Drive screen and CarPlay layout; the vendor menu next to the new one; then Trip,
 You need `adb` and `ffmpeg` (Homebrew), Python 3 and [zig](https://ziglang.org) on the Mac, plus your own patched copy of the vendor binary: no vendor files ship here.
 
 ```bash
-zig cc -target aarch64-linux-gnu.2.17 -shared -fPIC -O2 \
+zig cc -target aarch64-linux-gnu.2.17 -shared -fPIC -O2 -s -pthread \
   -o turnsound/libporscheturn.so turnsound/turnmix.c -ldl   # the audio shim
 ./rename-porsche-ui.sh   # once per unit: CarUi becomes PorscheUI, with backups
 ./deploy.sh              # UI, shim and sounds to the car, restart, errors and live data
@@ -94,7 +94,7 @@ python3 carui-mod/oem/gen_icons.py   # regenerate the warning icons
 
 - **QML override.** A patched copy of the binary loads `file:/x/m.qml` instead of `qrc:/main.qml`, and `/x` points at `/mnt/UDISK/ui`, where `carui-mod/` is deployed. Translations are redirected the same way.
 - **Rename.** The binary runs as `/usr/bin/PorscheUI`, started in a loop by `/etc/qtapp.sh`.
-- **Audio shim.** The UI holds the only PCM device, so `turnsound/turnmix.c` is preloaded into it and mixes its own sounds into the UI's stream. QML triggers it through `/dev/shm/turn` and `/dev/shm/chime`.
+- **Audio shim.** `turnsound/turnmix.c` is preloaded into the UI and plays every sound on its own thread, opening the sound card only while something plays. The vendor's own sounds never reach the card. QML triggers it through `/dev/shm/turn` and `/dev/shm/chime`.
 - **Data tap.** The same shim copies the MCU link into `/dev/shm/ttyS2.bin` and keeps the true fuel total in `/dev/shm/fuel`.
 - **Settings.** Colours, the right dial page, odometer and fuel scale and temperature offsets live in `/mnt/UDISK/PorscheUI.ini`.
 
