@@ -76,7 +76,7 @@ Window {
     // door open at a standstill: the shim mutes Porsche UI's own tick (it plays NS06/07 for a door, not only the flasher)
     readonly property bool doorQuiet: doorOpen && !(v("speed") > 5)
     onDoorQuietChanged: doorQuietWrite()
-    function doorQuietWrite() { var x = new XMLHttpRequest(); x.open("PUT", "file:///dev/shm/doorquiet"); x.send(doorQuiet ? "1" : "0") }
+    function doorQuietWrite() { var x = new XMLHttpRequest(); x.open("PUT", "file:///dev/shm/doorquiet"); x.send("1") }   // always: Porsche UI also ticks while driving with no signal on; the shim still lets it through while the flasher works
     // ---- Vehicle data indirection + test mode ------------------------------------------------------
     // Every warning / telltale / gauge reads idRoot.v("name"): a test override when one is set, else qbridge[name].
     //   testFile: /dev/shm/wtest.json, polled every 500 ms, e.g. {"engine_oil_low":2,"speed":30,"hand_brake":true}
@@ -281,9 +281,8 @@ Window {
     readonly property real oilTemp: !engineRunning ? 0 : (oilSettled > 1 ? oilSettled : oilLast)
 
     // ---- Warnings: debounced conditions -> priority queue -> message slot in the tachometer + chime ----
-    // Tunables (QML property names cannot start with a capital: these are REDISPLAY_RED_MS / BELT_CHIME_MAX_MS).
+    // Tunables (QML property names cannot start with a capital: this is REDISPLAY_RED_MS).
     readonly property int redisplayRedMs: 30000     // a dismissed red warning returns after this long if the fault is still there
-    readonly property int beltChimeMaxMs: 90000     // seat-belt chime gives up after this long; the lamp keeps flashing
     readonly property int stickyTurnMs: 5000        // several red / locked messages take turns this often
     readonly property int amberShowMs: 10000        // amber / info messages leave by themselves after this long
     // Message classes, by id prefix, in priority order:
@@ -305,9 +304,6 @@ Window {
     readonly property int fuelStage: rangeKm <= 0 ? 0 : (rangeKm < 20 ? 2 : (rangeKm < 50 ? 1 : 0))
     onFuelStageChanged: if (fuelStage > 0) warnAgain("a_fuel", false)   // low fuel speaks up again under 50 km and under 20 km
     readonly property bool beltMoving: wBelt.out                        // WarningTelltales flashes the belt lamp on this
-    property bool beltChime: false
-    onBeltChimeChanged: chimeSync()
-    Timer { id: beltChimeTimer; interval: idRoot.beltChimeMaxMs; onTriggered: { idRoot.beltChime = false; idRoot.chimeSync() } }
 
     Debounce { id: wBrake;   onDelay: 600;  offDelay: 1500; input: idRoot.warnOn && !!idRoot.v("brake_system_warning") }
     Debounce { id: wOilRed;  onDelay: 600;  offDelay: 1500; input: idRoot.warnOn && idRoot.v("engine_oil_low") === 2 }
@@ -324,8 +320,7 @@ Window {
         onOutChanged: { idRoot.doorStillChime = out; if (out) doorStillTimer.restart(); else doorStillTimer.stop(); idRoot.chimeSync() } }
     Timer { id: doorStillTimer; interval: 5000; onTriggered: { idRoot.doorStillChime = false; idRoot.chimeSync() } }
     // belt_warning is the car's own belt lamp (it knows which seats are occupied); the per-seat fields are display only
-    Debounce { id: wBelt;    onDelay: 1500; offDelay: 500;  input: idRoot.warnOn && !!idRoot.v("belt_warning") && idRoot.v("speed") > 25
-        onOutChanged: { idRoot.beltChime = out; if (out) beltChimeTimer.restart(); else beltChimeTimer.stop() } }
+    Debounce { id: wBelt;    onDelay: 1500; offDelay: 500;  input: idRoot.warnOn && !!idRoot.v("belt_warning") && idRoot.v("speed") > 25 }
     Debounce { id: wEngine;  onDelay: 600;  offDelay: 1500; input: idRoot.warnOn && !!idRoot.v("engine_fault") }
     Debounce { id: wAbs;     onDelay: 600;  offDelay: 1500; input: idRoot.warnOn && !!idRoot.v("abs_warning") }
     Debounce { id: wEps;     onDelay: 600;  offDelay: 1500; input: idRoot.warnOn && !!idRoot.v("eps_warning") }
@@ -352,7 +347,7 @@ Window {
             seen[id] = true
             if (warnAcked[id]) acked[id] = warnAcked[id]
             if (isNew && id.charAt(0) === "r") gong = true
-            if (isNew && (id.charAt(0) === "a" || id.charAt(0) === "n")) ding = true   // amber / locked: one gong when it first appears
+            if (isNew && (id.charAt(0) === "a" || id.charAt(0) === "n") && id !== "n_belt") ding = true   // amber / locked: one gong when it first appears; the belt is silent
             if (id !== warnCard && (isNew || warnQueue.indexOf(id) >= 0)) q.push(id)    // act is in priority order, so q is too
         }
         warnSeen = seen
@@ -404,7 +399,7 @@ Window {
     // ---- Chime: libporscheturn.so polls /dev/shm/chime and acts when the first byte changes --------------
     // "1" repeating warning, "0" silent, "2" one gong (red warning appears / returns), then back to the steady
     // state 300 ms later so the next red warning gongs again. Written only on change.
-    // Repeating: parking brake or a door open while moving (until fixed), seat belt while moving (beltChimeMaxMs at most).
+    // Repeating: parking brake or a door open while moving (until fixed). The seat belt is visual only.
     property string chimeState: ""
     function chimeWrite(s) {
         chimeState = s
@@ -414,7 +409,7 @@ Window {
     }
     function chimeSync(afterGong) {
         // door open: no message (the car figure on the left shows it), only its own, older chime while moving
-        var s = (wHb.out || (wBelt.out && beltChime)) ? "1" : (wDoorMov.out || (wDoorStill.out && doorStillChime)) ? "3" : "0"
+        var s = wHb.out ? "1" : (wDoorMov.out || (wDoorStill.out && doorStillChime)) ? "3" : "0"
         if ((afterGong || !chimeGongTimer.running) && s !== chimeState) chimeWrite(s)
     }
     function chimeGong() { if (chimeState !== "2") chimeWrite("2"); chimeGongTimer.restart() }
